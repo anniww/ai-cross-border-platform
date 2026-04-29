@@ -1,18 +1,18 @@
 import { createContext, useContext, useState, useCallback, useEffect } from 'react';
 
 const themes = [
-  { id: 'midnight', name: '午夜深邃', nameEn: 'Midnight Pro', icon: '🌙', preview: ['#0a0e1a', '#818cf8', '#6366f1'] },
-  { id: 'aurora', name: '极光清新', nameEn: 'Aurora Light', icon: '☀️', preview: ['#f8faff', '#6366f1', '#4f46e5'] },
-  { id: 'cyber', name: '赛博霓虹', nameEn: 'Cyber Neon', icon: '💚', preview: ['#0c0c1d', '#00ffaa', '#00ccff'] },
-  { id: 'sunset', name: '落日暖光', nameEn: 'Sunset Warm', icon: '🌅', preview: ['#1a1015', '#f472b6', '#fb923c'] },
-  { id: 'ocean', name: '深海蔚蓝', nameEn: 'Ocean Breeze', icon: '🌊', preview: ['#0a1628', '#38bdf8', '#0ea5e9'] },
-  { id: 'forest', name: '翡翠森林', nameEn: 'Emerald Forest', icon: '🌿', preview: ['#0a1a12', '#34d399', '#10b981'] },
+  { id: 'obsidian', name: '曜石黑', nameEn: 'Obsidian', icon: '◼', preview: ['#09090b', '#6366f1', '#a78bfa'] },
+  { id: 'snow', name: '极光白', nameEn: 'Snow', icon: '◻', preview: ['#ffffff', '#4f46e5', '#8b5cf6'] },
+  { id: 'deepblue', name: '深海蓝', nameEn: 'Deep Blue', icon: '🔵', preview: ['#020617', '#3b82f6', '#60a5fa'] },
+  { id: 'emerald', name: '翡翠绿', nameEn: 'Emerald', icon: '🟢', preview: ['#022c22', '#10b981', '#34d399'] },
+  { id: 'rose', name: '玫瑰粉', nameEn: 'Rose', icon: '🔴', preview: ['#1c1017', '#ec4899', '#f472b6'] },
+  { id: 'amber', name: '琥珀金', nameEn: 'Amber', icon: '🟡', preview: ['#1c1508', '#f59e0b', '#fbbf24'] },
 ];
 
 const ThemeContext = createContext();
 
 export function ThemeProvider({ children }) {
-  const [theme, setTheme] = useState(() => localStorage.getItem('app_theme') || 'midnight');
+  const [theme, setTheme] = useState(() => localStorage.getItem('app_theme') || 'obsidian');
 
   const changeTheme = useCallback((newTheme) => {
     setTheme(newTheme);

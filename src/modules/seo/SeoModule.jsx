@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useI18n } from '../../i18n';
 import aiService from '../../services/aiService';
-import storage from '../../utils/storage';
+import { storage } from '../../utils/storage';
 import { geoKeywords, generateKeywordVariants } from '../../utils/seoTemplates';
 import { IconZap, IconCopy, IconCheck, IconRefresh } from '../../components/icons/Icons';
 
@@ -29,11 +29,9 @@ export default function SeoModule() {
         { role: 'system', content: '你是SEO标题优化专家。根据产品信息生成三类标题，以JSON格式返回：{"seo":["标题1","标题2","标题3","标题4","标题5"],"ad":["标题1","标题2","标题3","标题4","标题5"],"viral":["标题1","标题2","标题3","标题4","标题5"]}。seo是搜索引擎收录级标题，ad是广告短标题，viral是引流爆款标题。' },
         { role: 'user', content: `产品：${product}\n品牌：${brand}\n行业：${industry}\n目标地区：${country}` }
       ], 'seo');
-      try {
-        const parsed = JSON.parse(result.replace(/```json?\n?/g, '').replace(/```/g, '').trim());
-        setTitles(parsed);
-      } catch { setTitles({ seo: [result], ad: [], viral: [] }); }
-      storage.addToHistory('seo_titles', { product, brand, industry, country, result });
+      try { setTitles(JSON.parse(result.replace(/```json?\n?/g, '').replace(/```/g, '').trim())); }
+      catch { setTitles({ seo: [result], ad: [], viral: [] }); }
+      storage.addToHistory?.('seo_titles', { product, brand, industry, country, result });
     } catch (error) { alert('生成失败: ' + error.message); }
     finally { setLoading(false); }
   };
@@ -48,7 +46,7 @@ export default function SeoModule() {
       ], 'seo');
       try { setKeywords(JSON.parse(result.replace(/```json?\n?/g, '').replace(/```/g, '').trim())); }
       catch { setKeywords(generateKeywordVariants(product)); }
-      storage.addToHistory('seo_keywords', { product, industry, country, result });
+      storage.addToHistory?.('seo_keywords', { product, industry, country, result });
     } catch (error) { setKeywords(generateKeywordVariants(product)); }
     finally { setLoading(false); }
   };
@@ -80,126 +78,123 @@ export default function SeoModule() {
   ];
 
   return (
-    <div className="h-full flex flex-col lg:flex-row gap-4 p-4 overflow-auto">
-      {/* Left Panel */}
-      <div className="lg:w-2/5 space-y-4 animate-fade-in">
-        <div className="glass-card p-5">
-          <div className="space-y-3">
-            <div>
-              <label className="field-label">{t('seo.product')}</label>
-              <input value={product} onChange={e => setProduct(e.target.value)} className="input-field" placeholder="输入产品/服务名称..." />
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="field-label">品牌</label>
-                <input value={brand} onChange={e => setBrand(e.target.value)} className="input-field" placeholder="品牌名称" />
-              </div>
-              <div>
-                <label className="field-label">{t('seo.industry')}</label>
-                <input value={industry} onChange={e => setIndustry(e.target.value)} className="input-field" placeholder="行业领域" />
-              </div>
-            </div>
-            <div>
-              <label className="field-label">{t('seo.country')}</label>
-              <select value={country} onChange={e => setCountry(e.target.value)} className="input-field">
-                {GEO_REGIONS.map(r => <option key={r} value={r}>{r}</option>)}
-              </select>
-            </div>
-          </div>
+    <div className="h-full overflow-y-auto">
+      <div className="max-w-7xl mx-auto p-5 lg:p-6">
+        <div className="mb-6">
+          <h2 className="text-xl font-bold" style={{ color: 'var(--text-primary)' }}>{t('seo.title')}</h2>
+          <p className="text-sm mt-1" style={{ color: 'var(--text-tertiary)' }}>关键词研究 · 标题生成 · GEO地域优化 · 多语言SEO</p>
         </div>
 
-        <div className="glass-card p-2">
-          <div className="flex gap-1" style={{ background: 'var(--bg-input)', borderRadius: '10px', padding: '3px' }}>
-            {tabs.map(tb => (
-              <button key={tb.key} onClick={() => setTab(tb.key)}
-                className="flex-1 py-2 rounded-lg text-[11px] font-semibold transition-all duration-200"
-                style={{
-                  background: tab === tb.key ? 'var(--accent-gradient)' : 'transparent',
-                  color: tab === tb.key ? 'white' : 'var(--text-secondary)',
-                  boxShadow: tab === tb.key ? '0 2px 8px var(--accent-glow)' : 'none',
-                }}>
-                {tb.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <button onClick={() => { if (tab === 'titles') generateTitles(); else if (tab === 'keywords') generateKeywords(); else generateGeoKeywords(); }}
-          disabled={loading || !product.trim()} className="btn-accent w-full !py-3 !text-sm !rounded-xl flex items-center justify-center gap-2">
-          {loading ? <><IconRefresh size={16} /> 生成中...</> : <><IconZap size={16} /> {t('seo.generate')}</>}
-        </button>
-      </div>
-
-      {/* Right Panel */}
-      <div className="lg:w-3/5 space-y-4 animate-fade-in" style={{ animationDelay: '100ms' }}>
-        {tab === 'titles' && [
-          { key: 'seo', label: t('seo.seoTitle') },
-          { key: 'ad', label: t('seo.adTitle') },
-          { key: 'viral', label: t('seo.viralTitle') },
-        ].map(section => (
-          <div key={section.key} className="glass-card p-5">
-            <div className="flex items-center justify-between mb-3">
-              <h4 className="text-xs font-semibold uppercase" style={{ color: 'var(--accent)', letterSpacing: '0.5px' }}>{section.label}</h4>
-              {titles[section.key]?.length > 0 && (
-                <button onClick={() => copyAll(titles[section.key])} className="btn-secondary !py-1 !px-2 !text-[10px] flex items-center gap-1">
-                  {copied === 'all' ? <><IconCheck size={10} /> 已复制</> : <><IconCopy size={10} /> 全部复制</>}
-                </button>
-              )}
+        <div className="grid grid-cols-1 lg:grid-cols-5 gap-5">
+          {/* Left */}
+          <div className="lg:col-span-2 space-y-4">
+            <div className="card-static p-4 space-y-3">
+              <div>
+                <label className="field-label">{t('seo.product')}</label>
+                <input value={product} onChange={e => setProduct(e.target.value)} className="input-field" placeholder="输入产品/服务名称..." />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="field-label">品牌</label>
+                  <input value={brand} onChange={e => setBrand(e.target.value)} className="input-field" placeholder="品牌名称" />
+                </div>
+                <div>
+                  <label className="field-label">{t('seo.industry')}</label>
+                  <input value={industry} onChange={e => setIndustry(e.target.value)} className="input-field" placeholder="行业领域" />
+                </div>
+              </div>
+              <div>
+                <label className="field-label">{t('seo.country')}</label>
+                <select value={country} onChange={e => setCountry(e.target.value)} className="input-field">
+                  {GEO_REGIONS.map(r => <option key={r} value={r}>{r}</option>)}
+                </select>
+              </div>
             </div>
-            {titles[section.key]?.length > 0 ? (
-              <div className="space-y-2">
-                {titles[section.key].map((title, i) => (
-                  <div key={i} className="flex items-center gap-2 p-2.5 rounded-lg group transition-all" style={{ background: 'var(--bg-input)', border: '1px solid var(--border-secondary)' }}>
-                    <span className="text-xs flex-1" style={{ color: 'var(--text-primary)' }}>{title}</span>
-                    <button onClick={() => copyText(title, `${section.key}-${i}`)} className="opacity-0 group-hover:opacity-100 transition" style={{ color: 'var(--accent)' }}>
-                      {copied === `${section.key}-${i}` ? <IconCheck size={14} /> : <IconCopy size={14} />}
-                    </button>
-                  </div>
+
+            {/* Tabs */}
+            <div className="card-static p-1">
+              <div className="flex rounded-lg p-0.5" style={{ background: 'var(--bg-raised)' }}>
+                {tabs.map(tb => (
+                  <button key={tb.key} onClick={() => setTab(tb.key)}
+                    className="flex-1 py-2 rounded-md text-xs font-medium transition-all"
+                    style={{ background: tab === tb.key ? 'var(--accent)' : 'transparent', color: tab === tb.key ? 'white' : 'var(--text-secondary)' }}>
+                    {tb.label}
+                  </button>
                 ))}
               </div>
-            ) : <p className="text-xs text-center py-4" style={{ color: 'var(--text-muted)' }}>点击生成获取标题</p>}
-          </div>
-        ))}
+            </div>
 
-        {tab === 'keywords' && KEYWORD_TYPES.map(type => (
-          <div key={type} className="glass-card p-5">
-            <div className="flex items-center justify-between mb-3">
-              <h4 className="text-xs font-semibold uppercase" style={{ color: 'var(--accent)', letterSpacing: '0.5px' }}>{t(`seo.${type}`)}</h4>
-              {keywords[type]?.length > 0 && (
-                <button onClick={() => copyAll(keywords[type])} className="btn-secondary !py-1 !px-2 !text-[10px] flex items-center gap-1">
-                  <IconCopy size={10} /> 全部复制
-                </button>
-              )}
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {keywords[type]?.length > 0 ? keywords[type].map((kw, i) => (
-                <span key={i} className="chip" onClick={() => copyText(kw, `${type}-${i}`)}>
-                  {kw} {copied === `${type}-${i}` ? '✓' : ''}
-                </span>
-              )) : <p className="text-xs" style={{ color: 'var(--text-muted)' }}>点击生成获取关键词</p>}
-            </div>
+            <button onClick={() => { if (tab === 'titles') generateTitles(); else if (tab === 'keywords') generateKeywords(); else generateGeoKeywords(); }}
+              disabled={loading || !product.trim()} className="btn btn-primary btn-lg w-full">
+              {loading ? <><span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> 生成中...</> : <><IconZap size={15} /> {t('seo.generate')}</>}
+            </button>
           </div>
-        ))}
 
-        {tab === 'geo' && (
-          <div className="glass-card p-5">
-            <div className="flex items-center justify-between mb-3">
-              <h4 className="text-xs font-semibold uppercase" style={{ color: 'var(--accent)', letterSpacing: '0.5px' }}>{t('seo.geoKeywords')} - {country}</h4>
-              {geoResults.length > 0 && (
-                <button onClick={() => copyAll(geoResults)} className="btn-secondary !py-1 !px-2 !text-[10px] flex items-center gap-1">
-                  <IconCopy size={10} /> 全部复制
-                </button>
-              )}
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {geoResults.length > 0 ? geoResults.map((kw, i) => (
-                <span key={i} className="chip" onClick={() => copyText(kw, `geo-${i}`)}>
-                  {kw} {copied === `geo-${i}` ? '✓' : ''}
-                </span>
-              )) : <p className="text-xs text-center py-6 w-full" style={{ color: 'var(--text-muted)' }}>选择地区并点击生成按钮获取GEO关键词</p>}
-            </div>
+          {/* Right */}
+          <div className="lg:col-span-3 space-y-4">
+            {tab === 'titles' && ['seo', 'ad', 'viral'].map(section => (
+              <div key={section} className="card-static p-4">
+                <div className="flex items-center justify-between mb-3">
+                  <h4 className="text-xs font-semibold" style={{ color: 'var(--accent-light)' }}>
+                    {section === 'seo' ? t('seo.seoTitle') : section === 'ad' ? t('seo.adTitle') : t('seo.viralTitle')}
+                  </h4>
+                  {titles[section]?.length > 0 && (
+                    <button onClick={() => copyAll(titles[section])} className="btn btn-ghost btn-xs">
+                      {copied === 'all' ? <><IconCheck size={10} /> 已复制</> : <><IconCopy size={10} /> 全部</>}
+                    </button>
+                  )}
+                </div>
+                {titles[section]?.length > 0 ? (
+                  <div className="space-y-2">
+                    {titles[section].map((title, i) => (
+                      <div key={i} className="flex items-center gap-2 p-2.5 rounded-lg group transition-all"
+                        style={{ background: 'var(--bg-raised)' }}
+                        onMouseEnter={e => e.currentTarget.style.background = 'var(--bg-overlay)'}
+                        onMouseLeave={e => e.currentTarget.style.background = 'var(--bg-raised)'}>
+                        <span className="text-xs flex-1" style={{ color: 'var(--text-primary)' }}>{title}</span>
+                        <button onClick={() => copyText(title, `${section}-${i}`)} className="opacity-0 group-hover:opacity-100 transition" style={{ color: 'var(--accent)' }}>
+                          {copied === `${section}-${i}` ? <IconCheck size={14} /> : <IconCopy size={14} />}
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                ) : <p className="text-xs text-center py-4" style={{ color: 'var(--text-tertiary)' }}>点击生成获取标题</p>}
+              </div>
+            ))}
+
+            {tab === 'keywords' && KEYWORD_TYPES.map(type => (
+              <div key={type} className="card-static p-4">
+                <div className="flex items-center justify-between mb-3">
+                  <h4 className="text-xs font-semibold" style={{ color: 'var(--accent-light)' }}>{t(`seo.${type}`)}</h4>
+                  {keywords[type]?.length > 0 && (
+                    <button onClick={() => copyAll(keywords[type])} className="btn btn-ghost btn-xs"><IconCopy size={10} /> 全部</button>
+                  )}
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {keywords[type]?.length > 0 ? keywords[type].map((kw, i) => (
+                    <button key={i} onClick={() => copyText(kw, `${type}-${i}`)} className={`chip ${copied === `${type}-${i}` ? 'chip-active' : ''}`}>{kw}</button>
+                  )) : <p className="text-xs" style={{ color: 'var(--text-tertiary)' }}>点击生成获取关键词</p>}
+                </div>
+              </div>
+            ))}
+
+            {tab === 'geo' && (
+              <div className="card-static p-4">
+                <div className="flex items-center justify-between mb-3">
+                  <h4 className="text-xs font-semibold" style={{ color: 'var(--accent-light)' }}>{t('seo.geoKeywords')} - {country}</h4>
+                  {geoResults.length > 0 && (
+                    <button onClick={() => copyAll(geoResults)} className="btn btn-ghost btn-xs"><IconCopy size={10} /> 全部</button>
+                  )}
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {geoResults.length > 0 ? geoResults.map((kw, i) => (
+                    <button key={i} onClick={() => copyText(kw, `geo-${i}`)} className={`chip ${copied === `geo-${i}` ? 'chip-active' : ''}`}>{kw}</button>
+                  )) : <p className="text-xs text-center py-8 w-full" style={{ color: 'var(--text-tertiary)' }}>选择地区并点击生成按钮获取GEO关键词</p>}
+                </div>
+              </div>
+            )}
           </div>
-        )}
+        </div>
       </div>
     </div>
   );

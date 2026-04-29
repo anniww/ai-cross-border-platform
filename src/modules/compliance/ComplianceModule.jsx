@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useI18n } from '../../i18n';
 import aiService from '../../services/aiService';
 import { platforms, checkCompliance } from '../../utils/platformRules';
-import { IconZap, IconShield, IconCheck, IconRefresh } from '../../components/icons/Icons';
+import { IconZap, IconCheck, IconRefresh } from '../../components/icons/Icons';
 
 const SCAN_TYPES = ['full', 'title', 'copy', 'script'];
 
@@ -66,140 +66,131 @@ export default function ComplianceModule() {
     } catch (error) { alert('修正失败: ' + error.message); }
   };
 
-  const getScoreColor = (score) => score >= 80 ? 'score-high' : score >= 50 ? 'score-mid' : 'score-low';
-  const getScoreBg = (score) => score >= 80 ? 'var(--success)' : score >= 50 ? 'var(--warning)' : 'var(--danger)';
+  const getScoreBg = (score) => score >= 80 ? 'linear-gradient(135deg, #10b981, #34d399)' : score >= 50 ? 'linear-gradient(135deg, #f59e0b, #fbbf24)' : 'linear-gradient(135deg, #ef4444, #f87171)';
 
   return (
-    <div className="h-full flex flex-col lg:flex-row gap-4 p-4 overflow-auto">
-      {/* Left Panel */}
-      <div className="lg:w-2/5 space-y-4 animate-fade-in">
-        <div className="glass-card p-5">
-          <div className="space-y-3">
-            <div>
-              <label className="field-label">{t('compliance.platform')}</label>
-              <select value={platform} onChange={e => setPlatform(e.target.value)} className="input-field">
-                {Object.entries(platforms).map(([k, v]) => <option key={k} value={k}>{v.icon} {v.name}</option>)}
-              </select>
-            </div>
-            <div>
-              <label className="field-label">检测类型</label>
-              <div className="flex flex-wrap gap-2">
-                {SCAN_TYPES.map(st => (
-                  <button key={st} onClick={() => setCheckType(st)} className="chip"
-                    style={checkType === st ? { background: 'var(--accent-glow)', color: 'var(--accent)', borderColor: 'var(--accent)' } : {}}>
-                    {st === 'full' ? t('compliance.fullScan') : t(`compliance.check${st.charAt(0).toUpperCase() + st.slice(1)}`)}
-                  </button>
-                ))}
+    <div className="h-full overflow-y-auto">
+      <div className="max-w-7xl mx-auto p-5 lg:p-6">
+        <div className="mb-6">
+          <h2 className="text-xl font-bold" style={{ color: 'var(--text-primary)' }}>{t('compliance.title')}</h2>
+          <p className="text-sm mt-1" style={{ color: 'var(--text-tertiary)' }}>10大平台规则库 · AI智能审核 · 一键修复 · 合规评分</p>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-5 gap-5">
+          {/* Left */}
+          <div className="lg:col-span-2 space-y-4">
+            <div className="card-static p-4 space-y-3">
+              <div>
+                <label className="field-label">{t('compliance.platform')}</label>
+                <select value={platform} onChange={e => setPlatform(e.target.value)} className="input-field">
+                  {Object.entries(platforms).map(([k, v]) => <option key={k} value={k}>{v.icon} {v.name}</option>)}
+                </select>
               </div>
+              <div>
+                <label className="field-label">检测类型</label>
+                <div className="flex flex-wrap gap-1.5">
+                  {SCAN_TYPES.map(st => (
+                    <button key={st} onClick={() => setCheckType(st)} className={`chip ${checkType === st ? 'chip-active' : ''}`}>
+                      {st === 'full' ? t('compliance.fullScan') : t(`compliance.check${st.charAt(0).toUpperCase() + st.slice(1)}`)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              {(checkType === 'full' || checkType === 'title') && (
+                <div><label className="field-label">标题</label><input value={title} onChange={e => setTitle(e.target.value)} className="input-field" placeholder="输入标题..." /></div>
+              )}
+              {(checkType === 'full' || checkType === 'copy') && (
+                <div><label className="field-label">文案</label><textarea value={copy} onChange={e => setCopy(e.target.value)} className="input-field resize-none" rows={3} placeholder="输入文案..." /></div>
+              )}
+              {(checkType === 'full' || checkType === 'script') && (
+                <div><label className="field-label">话术</label><textarea value={script} onChange={e => setScript(e.target.value)} className="input-field resize-none" rows={3} placeholder="输入话术..." /></div>
+              )}
             </div>
-            {(checkType === 'full' || checkType === 'title') && (
-              <div><label className="field-label">标题</label><input value={title} onChange={e => setTitle(e.target.value)} className="input-field" placeholder="输入标题..." /></div>
+
+            {/* Platform Rules */}
+            {platforms[platform] && (
+              <div className="card-static p-4">
+                <h4 className="text-xs font-semibold mb-2" style={{ color: 'var(--accent-light)' }}>{platforms[platform].name} 规则</h4>
+                <div className="space-y-1.5">
+                  {platforms[platform].restrictions?.slice(0, 4).map((r, i) => (
+                    <div key={i} className="flex items-start gap-2 text-xs" style={{ color: 'var(--text-secondary)' }}>
+                      <span className="text-[10px] mt-0.5">⚠️</span><span>{r}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
             )}
-            {(checkType === 'full' || checkType === 'copy') && (
-              <div><label className="field-label">文案</label><textarea value={copy} onChange={e => setCopy(e.target.value)} className="input-field resize-none" rows={3} placeholder="输入文案..." /></div>
-            )}
-            {(checkType === 'full' || checkType === 'script') && (
-              <div><label className="field-label">话术</label><textarea value={script} onChange={e => setScript(e.target.value)} className="input-field resize-none" rows={3} placeholder="输入话术..." /></div>
+
+            <button onClick={runScan} disabled={loading || (!title.trim() && !copy.trim() && !script.trim())}
+              className="btn btn-primary btn-lg w-full">
+              {loading ? <><span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> {t('compliance.scanning')}</> : <><IconZap size={15} /> {t('compliance.scan')}</>}
+            </button>
+          </div>
+
+          {/* Right */}
+          <div className="lg:col-span-3 space-y-4">
+            {results ? (
+              <div className="space-y-4 animate-fade-in">
+                {/* Score */}
+                <div className="card-static p-5 text-center">
+                  <div className="flex items-center justify-center gap-4 mb-3">
+                    <div className="w-20 h-20 rounded-2xl flex items-center justify-center" style={{ background: getScoreBg(results.score) }}>
+                      <span className="text-2xl font-bold text-white">{results.score}</span>
+                    </div>
+                    <div className="text-left">
+                      <p className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
+                        {results.score >= 80 ? '✅ 合规通过' : results.score >= 50 ? '⚠️ 存在风险' : '❌ 不合规'}
+                      </p>
+                      <p className="text-xs mt-1" style={{ color: 'var(--text-tertiary)' }}>{results.platform} · {results.issues.length} 个问题</p>
+                      <div className="mt-2 h-1.5 w-32 rounded-full overflow-hidden" style={{ background: 'var(--bg-raised)' }}>
+                        <div className="h-full rounded-full transition-all duration-700" style={{ width: `${results.score}%`, background: getScoreBg(results.score) }} />
+                      </div>
+                    </div>
+                  </div>
+                  {results.summary && <p className="text-xs mt-2" style={{ color: 'var(--text-secondary)' }}>{results.summary}</p>}
+                </div>
+
+                {/* Issues */}
+                {results.issues?.length > 0 ? (
+                  <div className="space-y-2">
+                    {results.issues.map((issue, i) => (
+                      <div key={i} className="card p-3">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex items-start gap-2 min-w-0 flex-1">
+                            <span className="text-[10px] px-1.5 py-0.5 rounded font-medium shrink-0" style={{
+                              background: issue.type === 'error' || issue.severity === 'high' ? 'rgba(239,68,68,0.1)' : 'rgba(245,158,11,0.1)',
+                              color: issue.type === 'error' || issue.severity === 'high' ? 'var(--danger)' : 'var(--warning)',
+                            }}>{issue.source || '内容'}</span>
+                            <div className="min-w-0">
+                              <p className="text-xs font-medium" style={{ color: 'var(--text-primary)' }}>{issue.message}</p>
+                              {issue.suggestion && <p className="text-[11px] mt-0.5" style={{ color: 'var(--text-tertiary)' }}>💡 {issue.suggestion}</p>}
+                            </div>
+                          </div>
+                          <button onClick={() => autoFix(issue, i)} className="btn btn-secondary btn-xs shrink-0">{t('compliance.autoFix')}</button>
+                        </div>
+                        {fixedContent[i] && (
+                          <div className="mt-2 p-2 rounded-lg text-xs" style={{ background: 'rgba(52,211,153,0.06)', border: '1px solid rgba(52,211,153,0.15)', color: 'var(--success)' }}>✅ {fixedContent[i]}</div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="card-static p-8 text-center">
+                    <div className="text-3xl mb-2">✅</div>
+                    <p className="text-sm font-medium" style={{ color: 'var(--success)' }}>{t('compliance.passed')}</p>
+                    <p className="text-xs mt-1" style={{ color: 'var(--text-tertiary)' }}>内容符合 {results.platform} 平台规范</p>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="card-static flex flex-col items-center justify-center py-20">
+                <div className="text-4xl mb-3 opacity-40">🛡️</div>
+                <p className="text-sm" style={{ color: 'var(--text-tertiary)' }}>输入内容并选择平台，一键检测合规性</p>
+                <p className="text-xs mt-1" style={{ color: 'var(--text-tertiary)' }}>支持10大平台规则库 + AI深度审核</p>
+              </div>
             )}
           </div>
         </div>
-
-        <button onClick={runScan} disabled={loading || (!title.trim() && !copy.trim() && !script.trim())}
-          className="btn-accent w-full !py-3 !text-sm !rounded-xl flex items-center justify-center gap-2">
-          {loading ? <><IconRefresh size={16} /> {t('compliance.scanning')}</> : <><IconShield size={16} /> {t('compliance.scan')}</>}
-        </button>
-
-        {platforms[platform] && (
-          <div className="glass-card p-5">
-            <h4 className="text-xs font-semibold uppercase mb-3" style={{ color: 'var(--accent)', letterSpacing: '0.5px' }}>{platforms[platform].name} 平台规则</h4>
-            <div className="space-y-2 text-xs" style={{ color: 'var(--text-secondary)' }}>
-              {platforms[platform].restrictions?.map((r, i) => (
-                <div key={i} className="flex items-start gap-2 p-2 rounded-lg" style={{ background: 'var(--bg-input)' }}>
-                  <span style={{ color: 'var(--warning)' }}>⚠</span><span>{r}</span>
-                </div>
-              ))}
-              {platforms[platform].titleMaxLength && (
-                <div className="flex items-center justify-between p-2 rounded-lg" style={{ background: 'var(--bg-input)' }}>
-                  <span>标题限制</span><span className="font-semibold" style={{ color: 'var(--accent)' }}>{platforms[platform].titleMaxLength} 字符</span>
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* Right Panel */}
-      <div className="lg:w-3/5 space-y-4 animate-fade-in" style={{ animationDelay: '100ms' }}>
-        {results ? (
-          <>
-            <div className="glass-card p-6 text-center">
-              <div className="mb-3">
-                <span className={`text-5xl font-black ${getScoreColor(results.score)}`}>{results.score}</span>
-                <span className="text-lg font-medium ml-1" style={{ color: 'var(--text-muted)' }}>/100</span>
-              </div>
-              <div className="w-full h-2 rounded-full overflow-hidden mb-3" style={{ background: 'var(--bg-input)' }}>
-                <div className="h-full rounded-full transition-all duration-1000" style={{ width: `${results.score}%`, background: getScoreBg(results.score) }} />
-              </div>
-              <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-                {results.platform} · {results.issues.length === 0 ? t('compliance.passed') : `发现 ${results.issues.length} 个问题`}
-              </p>
-            </div>
-
-            {results.summary && (
-              <div className="glass-card p-4">
-                <p className="text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>{results.summary}</p>
-              </div>
-            )}
-
-            {results.issues?.length > 0 ? (
-              <div className="space-y-3">
-                {results.issues.map((issue, i) => (
-                  <div key={i} className="glass-card p-4">
-                    <div className="flex items-start justify-between mb-2">
-                      <div className="flex items-center gap-2">
-                        <span className="text-[10px] px-2 py-0.5 rounded-full font-semibold" style={{
-                          background: issue.type === 'error' || issue.severity === 'high' ? 'rgba(248,113,113,0.15)' : 'rgba(251,191,36,0.15)',
-                          color: issue.type === 'error' || issue.severity === 'high' ? 'var(--danger)' : 'var(--warning)',
-                        }}>
-                          {issue.source || '内容'}
-                        </span>
-                        <span className="text-xs font-medium" style={{ color: 'var(--text-primary)' }}>{issue.message}</span>
-                      </div>
-                      <button onClick={() => autoFix(issue, i)} className="btn-secondary !py-1 !px-2 !text-[10px] shrink-0 ml-2">
-                        {t('compliance.autoFix')}
-                      </button>
-                    </div>
-                    {issue.suggestion && <p className="text-xs" style={{ color: 'var(--accent)' }}>建议：{issue.suggestion}</p>}
-                    {issue.word && (
-                      <span className="text-[10px] px-1.5 py-0.5 rounded mt-1 inline-block" style={{ background: 'rgba(248,113,113,0.1)', color: 'var(--danger)' }}>违禁词: {issue.word}</span>
-                    )}
-                    {fixedContent[i] && (
-                      <div className="mt-2 p-2.5 rounded-lg text-xs" style={{ background: 'rgba(52,211,153,0.08)', border: '1px solid rgba(52,211,153,0.2)', color: 'var(--success)' }}>
-                        ✅ {fixedContent[i]}
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="glass-card p-8 text-center">
-                <div className="w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-3" style={{ background: 'rgba(52,211,153,0.1)', color: 'var(--success)' }}>
-                  <IconCheck size={32} />
-                </div>
-                <p className="text-sm font-medium" style={{ color: 'var(--success)' }}>{t('compliance.passed')}</p>
-                <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>内容符合 {results.platform} 平台规范</p>
-              </div>
-            )}
-          </>
-        ) : (
-          <div className="glass-card p-5 text-center py-20">
-            <div className="w-20 h-20 rounded-3xl flex items-center justify-center mx-auto mb-4" style={{ background: 'var(--accent-glow)', color: 'var(--accent)' }}>
-              <IconShield size={36} />
-            </div>
-            <p className="text-sm font-medium mb-1" style={{ color: 'var(--text-primary)' }}>全平台合规检测</p>
-            <p className="text-xs" style={{ color: 'var(--text-muted)' }}>输入内容并选择平台，一键检测合规性</p>
-          </div>
-        )}
       </div>
     </div>
   );
