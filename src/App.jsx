@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { I18nProvider } from './i18n';
+import { ThemeProvider } from './contexts/ThemeContext';
 import Sidebar from './components/layout/Sidebar';
 import Header from './components/layout/Header';
 import ChatWindow from './components/chat/ChatWindow';
@@ -49,22 +50,31 @@ function AppContent() {
   };
 
   return (
-    <div className="h-screen flex overflow-hidden bg-slate-50">
+    <div className="h-screen flex overflow-hidden" style={{ background: 'var(--bg-primary)' }}>
+      {/* Mobile overlay */}
       {isMobile && !sidebarCollapsed && (
-        <div className="fixed inset-0 bg-black/40 z-30" onClick={() => setSidebarCollapsed(true)} />
+        <div className="fixed inset-0 z-30" style={{ background: 'rgba(0,0,0,0.5)', backdropFilter: 'blur(4px)' }}
+          onClick={() => setSidebarCollapsed(true)} />
       )}
+
       <Sidebar
         activeModule={activeModule}
         onModuleChange={handleModuleChange}
         collapsed={sidebarCollapsed}
         onToggle={() => setSidebarCollapsed(!sidebarCollapsed)}
       />
-      <div className={`flex-1 flex flex-col transition-all duration-300 ${sidebarCollapsed ? 'ml-16' : 'ml-56'}`}>
-        <Header onChatToggle={() => setChatOpen(!chatOpen)} />
+
+      <div className={`flex-1 flex flex-col transition-all duration-300 ${isMobile ? 'ml-0' : sidebarCollapsed ? 'ml-[68px]' : 'ml-[240px]'}`}>
+        <Header
+          onChatToggle={() => setChatOpen(!chatOpen)}
+          onMenuToggle={() => setSidebarCollapsed(!sidebarCollapsed)}
+          isMobile={isMobile}
+        />
         <main className="flex-1 overflow-hidden">
           {renderModule()}
         </main>
       </div>
+
       <ChatWindow isOpen={chatOpen} onClose={() => setChatOpen(false)} />
     </div>
   );
@@ -72,8 +82,10 @@ function AppContent() {
 
 export default function App() {
   return (
-    <I18nProvider>
-      <AppContent />
-    </I18nProvider>
+    <ThemeProvider>
+      <I18nProvider>
+        <AppContent />
+      </I18nProvider>
+    </ThemeProvider>
   );
 }
